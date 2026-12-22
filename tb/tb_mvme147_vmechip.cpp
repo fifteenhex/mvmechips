@@ -669,6 +669,8 @@ int main(int argc, char **argv) {
         ck("and extended", v.dtack);
         v = vme(0x00000020, 0x3d, 4, false);
         ck("below the base: no", !v.dtack);
+        v = vme(0x00c00020, 0x3d, 4, false);
+        ck("standard AM past the 4 MB: no", !v.dtack);
         v = vme(0x00c00000, 0x0d, 4, false);
         ck("past 4 MB: no", !v.dtack);
         // the AM groups
