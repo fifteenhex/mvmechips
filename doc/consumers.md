@@ -14,6 +14,18 @@ The archive without the Verilator runtime is the one QEMU links, because
 libamigachips.a in the same binary carries a runtime. An emulator that
 links no other verilated library links `libmvmechips.a` instead.
 
+## smol68k (an MVME147 on the AS02MC04 card, in simulation)
+
+Branch `intern-mvme147-20261222` of gitolite's `smol68k.git` builds a
+whole MVME147 around these two cores: smol68k's 68030 build, this
+repository and retrochips as submodules, `rtl/mvme147/mvme_machine.sv`
+the board (decode, dynamic bus sizing, the interrupt acknowledge through
+the PCC, the VMEbus with the VMEchip alone on it). Its `docs/mvme147.md`
+has the results: 147Bug 2.5 to its prompt with every confidence test
+passing, 147-Diag's `PCC` and `VMEGA` tests PASSED in Verilator, and the
+VME track's Linux to `/init` with its console on the Z8530 through the
+PCC's vectored acknowledge.
+
 ## Taking retrochips parts
 
 The board's catalogue chips (Z8530, Am7990, WD33C93, MK48T02) are
