@@ -118,10 +118,10 @@ static Vs vs(uint32_t a, unsigned am, int size, bool w, uint32_t data, bool iack
     }
     return r;
 }
-struct Ia { unsigned vec_oe, vme, vec; };
+struct Ia { unsigned vec_oe, vme, vec, vlvl; };
 static Ia iack(int lvl) {
     top->iack = 1; top->iack_lvl = lvl; board();
-    Ia r{top->iack_vec_oe, top->iack_vme, top->iack_vec};
+    Ia r{top->iack_vec_oe, top->iack_vme, top->iack_vec, top->iack_vme_lvl};
     clk();
     return r;
 }
@@ -305,6 +305,7 @@ int main(int argc, char **argv) {
         Ia r = iack(3);
         ckv("a VMEbus level: the handler runs a VMEbus IACK", r.vme, 1);
         ckv("... not a local vector", r.vec_oe, 0);
+        ckv("... at the source's VMEbus level, 5, not the local 3 (p. 2-62)", r.vlvl, 5);
     }
     ext_irq = 0; clk(); clk();
     ckv("gone with the line", top->ipl, 0);

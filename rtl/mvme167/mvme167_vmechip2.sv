@@ -92,7 +92,8 @@ module mvme167_vmechip2 #(
     input  var logic [2:0]  iack_lvl,
     output var logic        iack_vec_oe,// a local source answers: iack_vec
     output var logic [7:0]  iack_vec,
-    output var logic        iack_vme,   // the level is a VMEbus IRQ: run lm_iack
+    output var logic        iack_vme,   // the source is a VMEbus IRQ: run lm_iack
+    output var logic [2:0]  iack_vme_lvl, // ... at this VMEbus level (IRQn*)
 
     // ---- local bus slave: cycles bound for the VMEbus ------------------
     // The board presents every local access no onboard device claims; the
@@ -366,12 +367,13 @@ module mvme167_vmechip2 #(
 
     // the acknowledge: the highest-priority source at that level
     always_comb begin
-        iack_vec_oe = 1'b0; iack_vme = 1'b0; iack_vec = 8'h0f;
+        iack_vec_oe = 1'b0; iack_vme = 1'b0; iack_vec = 8'h0f; iack_vme_lvl = 3'd0;
         if (iack && mien)
             for (int i = 0; i < 32; i++)
                 if (status[i] && lvl_of(i) == iack_lvl && iack_lvl != 3'd0) begin
                     iack_vec_oe = (i >= 7);
                     iack_vme    = (i < 7);
+                    iack_vme_lvl = (i < 7) ? 3'(i + 1) : 3'd0;
                     iack_vec    = (i >= 16) ? {vbr0, 4'(i - 16)} : {vbr1, 4'(i)};
                 end
     end
