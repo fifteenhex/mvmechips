@@ -71,9 +71,9 @@ s = s.replace("    wire rd = cs && !we;", "    wire rd = cs;")'
 
 # ---- edge-sensitive sources ----
 mutate "timer INT level-sensitive (follows the match)" $F '
-s = s.replace("                if ((we_b[IC] && (wd[IC][3] || !wd[IC][4])) || !tt_ic[t][3]) tt_int[t] <= 1\x27b0;", "                if ((we_b[IC] && (wd[IC][3] || !wd[IC][4])) || !tt_ic[t][3] || !tt_match[t]) tt_int[t] <= 1\x27b0;")'
+s = s.replace("                if ((we_b[27 - t] && (wd[27 - t][3] || !wd[27 - t][4])) || !tt_ic[t][3]) tt_int[t] <= 1\x27b0;", "                if ((we_b[27 - t] && (wd[27 - t][3] || !wd[27 - t][4])) || !tt_ic[t][3] || !tt_match[t]) tt_int[t] <= 1\x27b0;")'
 mutate "timer ICLR ignored" $F '
-s = s.replace("                if ((we_b[IC] && (wd[IC][3] || !wd[IC][4])) || !tt_ic[t][3]) tt_int[t] <= 1\x27b0;", "                if ((we_b[IC] && !wd[IC][4]) || !tt_ic[t][3]) tt_int[t] <= 1\x27b0;")'
+s = s.replace("                if ((we_b[27 - t] && (wd[27 - t][3] || !wd[27 - t][4])) || !tt_ic[t][3]) tt_int[t] <= 1\x27b0;", "                if ((we_b[27 - t] && !wd[27 - t][4]) || !tt_ic[t][3]) tt_int[t] <= 1\x27b0;")'
 mutate "GPIO edge mode keeps no flip-flop" $F '
 s = s.replace("g_stat[i] = g_ctl[i][4] ? g_int[i] : (g_cond[i] && g_ctl[i][3]);", "g_stat[i] = g_cond[i] && g_ctl[i][3];")'
 mutate "GPIO polarity ignored" $F '

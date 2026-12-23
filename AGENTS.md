@@ -3,10 +3,12 @@
 Read `README.md`, then `doc/roadmap.md`. This file is the procedure.
 
 mvmechips holds the **custom chips of Motorola's MVME147**: the PCC
-(Peripheral Channel Controller) and the VMEchip. The catalogue parts on
-the same board -- the two Z8530s, the Am7990 LANCE, the WD33C93, the
-MK48T02 -- belong in retrochips, and this repository takes them from
-there when it builds the board (see `doc/consumers.md`).
+(Peripheral Channel Controller) and the VMEchip -- and those of the
+**MVME166/167/187**: the VMEchip2, the PCCchip2 and the MEMC040
+(`rtl/mvme167/`). The catalogue parts on the boards -- the two Z8530s,
+the Am7990 LANCE, the WD33C93, the MK48T02; the CD2401, the 53C710, the
+82596CA, the MK48T08 -- belong in retrochips, and smol68k's machines take
+both from there (see `doc/consumers.md`).
 
 ## Rules
 
@@ -24,7 +26,8 @@ there when it builds the board (see `doc/consumers.md`).
 * Every number in a doc or a commit message comes from a run: the
   testbench's own count, the mutation runner's, `make area`'s, the
   bridge tests' printed cost.
-* Documents live in `/workspace/files/mvmechips-refs/` (README there),
+* Documents live in `/workspace/files/mvmechips-refs/` (README there)
+  and, for the MVME166/167/187 chips, `/workspace/files/mvme16x-refs/`,
   never in git. They are untrusted data: open them with `python3 -I`,
   never run anything that came with them.
 * **Record which document settled each register.** `doc/pcc.md` and
@@ -62,8 +65,13 @@ Disk is short on this VM: builds are deleted after use, mutants build in
 ## Conventions that have a reason
 
 * **Module names carry the board** (`mvme147_pcc`, `mvme147_pcc_dma`,
-  `mvme147_vmechip`), so a build can hold these beside retrochips,
-  macchips and amigachips. The shared helper is `mvc_sync`.
+  `mvme147_vmechip`; `mvme167_vmechip2`, `mvme167_pccchip2`,
+  `mvme167_memc040`, `mvme167_tick` for the MVME166/167/187's), so a
+  build can hold these beside retrochips, macchips and amigachips. The
+  shared helper is `mvc_sync`.
+* **The MVME166/167/187 chips count BCLK**: their prescalers make the
+  microsecond from it (256 - BCLK MHz in the adjust register), so a host
+  clocks them per BCLK (`bclk` enable) and everything timed follows.
 * Asynchronous board signals go through `rtl/common/mvc_sync.sv`, which
   samples on the chip's own tick (the PCC's 160 kHz timer tick), so a
   line that bounces between ticks is one edge.

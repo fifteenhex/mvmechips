@@ -169,7 +169,12 @@ module mvme167_pccchip2 #(
     // ---- the PLTY/E-L sources: GPIO, LANC, printer ACK FAULT SEL PE BUSY --
     // index 0 GPIO, 1 LANC, 2 ACK, 3 FAULT, 4 SEL, 5 PE, 6 BUSY
     localparam int NG = 7;
-    localparam logic [5:0] GADR [NG] = '{6'h18, 6'h2a, 6'h30, 6'h31, 6'h32, 6'h33, 6'h34};
+    function automatic logic [5:0] GADR(input int i);
+        unique case (i)
+            0: GADR = 6'h18;  1: GADR = 6'h2a;  2: GADR = 6'h30;  3: GADR = 6'h31;
+            4: GADR = 6'h32;  5: GADR = 6'h33;  default: GADR = 6'h34;
+        endcase
+    endfunction
     logic [5:0]  g_ctl [NG];       // {PLTY, E/L*, IEN, IL[2:0]}
     logic [NG-1:0] g_int;          // edge flip-flops
     logic [NG-1:0] g_cond, g_prev;
@@ -237,11 +242,10 @@ module mvme167_pccchip2 #(
             tt_cmp[0] <= 32'd0; tt_cmp[1] <= 32'd0;
         end else begin
             if (we_b[6'h02]) begin c040_r <= wd[6'h02][2]; fast <= wd[6'h02][0]; end
-            for (int t = 0; t < 2; t++) begin
-                automatic int CMP = (t == 0) ? 'h04 : 'h0c;
+            // compare 1 at $04, compare 2 at $0C
+            for (int t = 0; t < 2; t++)
                 for (int b = 0; b < 4; b++)
-                    if (we_b[CMP + b]) tt_cmp[t][(3 - b) * 8 +: 8] <= wd[CMP + b];
-            end
+                    if (we_b[4 + 8 * t + b]) tt_cmp[t][(3 - b) * 8 +: 8] <= wd[4 + 8 * t + b];
         end
 
         if (rst_pl) begin
@@ -267,12 +271,11 @@ module mvme167_pccchip2 #(
             // timer controls
             if (we_b[6'h17]) begin tt_coc[0] <= wd[6'h17][1]; tt_cen[0] <= wd[6'h17][0]; end
             if (we_b[6'h16]) begin tt_coc[1] <= wd[6'h16][1]; tt_cen[1] <= wd[6'h16][0]; end
-            // timer interrupt controls: $1B timer 1, $1A timer 2
+            // timer interrupt controls: $1B timer 1, $1A timer 2 (27 - t)
             for (int t = 0; t < 2; t++) begin
-                automatic logic [5:0] IC = (t == 0) ? 6'h1b : 6'h1a;
-                if (we_b[IC]) tt_ic[t] <= {2'b00, wd[IC][4], wd[IC][2:0]};
+                if (we_b[27 - t]) tt_ic[t] <= {2'b00, wd[27 - t][4], wd[27 - t][2:0]};
                 if (tt_match[t] && tt_ic[t][3]) tt_int[t] <= 1'b1;
-                if ((we_b[IC] && (wd[IC][3] || !wd[IC][4])) || !tt_ic[t][3]) tt_int[t] <= 1'b0;
+                if ((we_b[27 - t] && (wd[27 - t][3] || !wd[27 - t][4])) || !tt_ic[t][3]) tt_int[t] <= 1'b0;
             end
             // SCC error status: the latest cause; SCLR clears
             if (scc_tea)
@@ -300,10 +303,10 @@ module mvme167_pccchip2 #(
             if (we_b[6'h19]) begin gpoe <= wd[6'h19][1]; gpo <= wd[6'h19][0]; end
             // the PLTY/E-L sources
             for (int i = 0; i < NG; i++) begin
-                if (we_b[GADR[i]])
-                    g_ctl[i] <= {wd[GADR[i]][7:6], wd[GADR[i]][4], wd[GADR[i]][2:0]};
+                if (we_b[GADR(i)])
+                    g_ctl[i] <= {wd[GADR(i)][7:6], wd[GADR(i)][4], wd[GADR(i)][2:0]};
                 if (g_ctl[i][4] && g_ctl[i][3] && g_cond[i] && !g_prev[i]) g_int[i] <= 1'b1;
-                if ((we_b[GADR[i]] && (wd[GADR[i]][3] || !wd[GADR[i]][4])) || !g_ctl[i][3] || !g_ctl[i][4])
+                if ((we_b[GADR(i)] && (wd[GADR(i)][3] || !wd[GADR(i)][4])) || !g_ctl[i][3] || !g_ctl[i][4])
                     g_int[i] <= 1'b0;
             end
             if (we_b[6'h37]) prctl <= wd[6'h37][4:0];
@@ -431,7 +434,7 @@ module mvme167_pccchip2 #(
         rb[6'h2c] = {4'd0, scsi_err, 1'b0};
         rb[6'h2f] = {scsi_ic[7:6], src[5], scsi_ic[4], scsi_ic[3], scsi_ic[2:0]};
         for (int i = 2; i < NG; i++)
-            rb[GADR[i]] = {g_ctl[i][5:4], g_stat[i], g_ctl[i][3], 1'b0, g_ctl[i][2:0]};
+            rb[GADR(i)] = {g_ctl[i][5:4], g_stat[i], g_ctl[i][3], 1'b0, g_ctl[i][2:0]};
         rb[6'h36] = {|g_stat[6:2], 2'b00, !prack_n, !prfault_n, prsel, prpe, prbsy};
         rb[6'h37] = {3'd0, prctl};
         rb[6'h3a] = prctl[4] ? prdata[15:8] : pd_in[15:8];

@@ -1,6 +1,21 @@
 # Roadmap
 
-The MVME147's chips, how far each has got, and what is next.
+The MVME147's chips and the MVME166/167/187's, how far each has got, and
+what is next.
+
+## The MVME166/167/187 (`rtl/mvme167/`)
+
+| Chip     | Registers                    | Testbench  | Mutants  | Where it runs                                 |
+| -------- | ---------------------------- | ---------- | -------- | --------------------------------------------- |
+| VMEchip2 | LCSR $00-$8C, GCSR $100-$11C | 181 checks | 41 of 41 | smol68k's MVME167 (167Bug 2.3), the rtlbridge |
+| PCCchip2 | $00-$3F                      | 154 checks | 30 of 30 | smol68k's MVME167, the rtlbridge              |
+| MEMC040  | $00-$1C                      | 43 checks  | 12 of 12 | smol68k's MVME167, the rtlbridge              |
+
+Next for them: the VMEchip2's DMA controller and its VMEbus-to-local
+slave decoders (both registers only today); the PCCchip2's CD2401 DMA
+path; the MCECC (PG chapter 5) for an ECC mezzanine; the MVME162's MCchip
+(MVME162LXPG, on the VM) for the MVME162. Blocked on documents: any
+schematic (the pin tables), the VMEbus specification.
 
 ## The board's parts
 

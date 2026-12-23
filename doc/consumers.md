@@ -26,6 +26,14 @@ passing, 147-Diag's `PCC` and `VMEGA` tests PASSED in Verilator, and the
 VME track's Linux to `/init` with its console on the Z8530 through the
 PCC's vectored acknowledge.
 
+## smol68k (an MVME167, in simulation)
+
+Branch `intern-mvme167-20261222` of gitolite's `smol68k.git`:
+smol68k's 68040 build with the VMEchip2, PCCchip2 and MEMC040 from here
+(`rtl/mvme167/`) and retrochips' CD2401, 53C710, 82596CA and MK48T08,
+`rtl/mvme167/mv167_machine.sv` the board. Its `docs/mvme167.md` has the
+results (167Bug 2.3 in Verilator).
+
 ## Taking retrochips parts
 
 The board's catalogue chips (Z8530, Am7990, WD33C93, MK48T02) are

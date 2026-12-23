@@ -1,10 +1,11 @@
 # mvmechips
 
 SystemVerilog recreations of the **custom chips of Motorola's MVME147**
-VME CPU board: the **PCC** (Peripheral Channel Controller) and the
-**VMEchip**. The board's catalogue parts (Z8530, Am7990, WD33C93,
-MK48T02) are retrochips' business; this repository will take them from
-there when it builds the whole board.
+VME CPU board -- the **PCC** (Peripheral Channel Controller) and the
+**VMEchip** -- and of the **MVME166/167/187**: the **VMEchip2**, the
+**PCCchip2** and the **MEMC040**. The boards' catalogue parts (Z8530,
+Am7990, WD33C93, MK48T02; CD2401, 53C710, 82596CA, MK48T08) are
+retrochips' business.
 
 It follows the method of amigachips, macchips and retrochips: for every
 chip a tested synchronous core, a testbench whose every expectation
@@ -16,10 +17,13 @@ says which document settled each register.
 
 ## State
 
-| Chip    | Function                                                                | Core | Testbench  | Mutants  | Area (yosys)          | Pads | Pinout           | Bridge | Doc                              |
-| ------- | ----------------------------------------------------------------------- | ---- | ---------- | -------- | --------------------- | ---- | ---------------- | ------ | -------------------------------- |
-| PCC     | interrupts, tick timers, watchdog, SCSI DMA, printer, switches, control | yes  | 199 checks | 64 of 64 | 3718 cells, 380 flops | no   | gap: no document | yes    | [doc/pcc.md](doc/pcc.md)         |
-| VMEchip | LCSR/GCSR, master, slave, handler, interrupter, system controller       | yes  | 230 checks | 76 of 76 | 2723 cells, 426 flops | no   | gap: no document | yes    | [doc/vmechip.md](doc/vmechip.md) |
+| Chip     | Function                                                                                                 | Core | Testbench  | Mutants  | Area (yosys)           | Pads | Pinout           | Bridge | Doc                                |
+| -------- | -------------------------------------------------------------------------------------------------------- | ---- | ---------- | -------- | ---------------------- | ---- | ---------------- | ------ | ---------------------------------- |
+| PCC      | interrupts, tick timers, watchdog, SCSI DMA, printer, switches, control                                  | yes  | 199 checks | 64 of 64 | 3718 cells, 380 flops  | no   | gap: no document | yes    | [doc/pcc.md](doc/pcc.md)           |
+| VMEchip  | LCSR/GCSR, master, slave, handler, interrupter, system controller                                        | yes  | 230 checks | 76 of 76 | 2723 cells, 426 flops  | no   | gap: no document | yes    | [doc/vmechip.md](doc/vmechip.md)   |
+| VMEchip2 | MVME166/167/187: LCSR/GCSR, timers, watchdog, interrupter/handler, master, GCSR slave (DMA engine a gap) | yes  | 181 checks | 41 of 41 | 7358 cells, 1270 flops | no   | gap: no document | yes    | [doc/vmechip2.md](doc/vmechip2.md) |
+| PCCchip2 | MVME166/167/187: interrupts, CD2401 acknowledge and PIACK, tick timers, printer, GPIO                    | yes  | 154 checks | 30 of 30 | 2251 cells, 309 flops  | no   | gap: no document | yes    | [doc/pccchip2.md](doc/pccchip2.md) |
+| MEMC040  | MVME166/167/187 parity DRAM controller: its registers (the DRAM a gap)                                   | yes  | 43 checks  | 12 of 12 | 157 cells, 32 flops    | no   | gap: no document | yes    | [doc/memc040.md](doc/memc040.md)   |
 
 The figures are the last runs' (`make check`, `make mutants`, `make
 area`); `doc/roadmap.md` says what is next.
@@ -42,7 +46,14 @@ them in place of its C models when `MVME147_PCC_RTL` and
 
 ## Sources
 
-The MVME147S User's Manual (MVME147S/D3, 2000), the MVME147
+For the MVME166/167/187 chips: the MVME166/MVME167/MVME187 Single Board
+Computers Programmer's Reference Guide (MVME187PG/D3, May 1994) and the
+MVME167 User's Manual, in `/workspace/files/mvme16x-refs/`, fetched from
+bitsavers with Daniel's permission (22 Dec 2026); NetBSD's mvme68k
+drivers there are a read-only second opinion. They run 167Bug 2.3 in
+smol68k's MVME167 build (`docs/mvme167.md` there).
+
+For the MVME147: the MVME147S User's Manual (MVME147S/D3, 2000), the MVME147
 Installation and Use manual (VME147A/IH1, 1996) and the 147Bug manuals,
 in `/workspace/files/mvmechips-refs/`, fetched from bitsavers with
 Daniel's permission. The schematics (SIMVME147) are not there, so there
