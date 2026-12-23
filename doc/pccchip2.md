@@ -12,8 +12,8 @@ decoder for its own page, the MEMC040, the CD2401, the 82596CA, the
 calls it `mvme167_pccchip2`.
 
 `rtl/mvme167/mvme167_pccchip2.sv` (with `mvme167_tick.sv`), testbench
-`tb/tb_mvme167_pccchip2.cpp` (154 checks), mutation suite
-`tb/mutants-mvme167_pccchip2.sh` (30 of 30), C model
+`tb/tb_mvme167_pccchip2.cpp` (156 checks), mutation suite
+`tb/mutants-mvme167_pccchip2.sh` (32 of 32), C model
 `rtlbridge/mvmechips_pccchip2.h`.
 
 Source: the MVME187PG/D3 Programmer's Reference Guide (May 1994),
@@ -116,13 +116,25 @@ receive $C, transmit $D (highest).
 * **The download ROM** (MVME166): DR0 stores.
 * The chip speed register reads 0.
 
+## 167Bug's own diagnostics
+
+In smol68k's MVME167, 167Bug 2.3's `167-Diag> PCC2` passes all 24 of its
+tests (registers, both tick timers, the prescaler, GPIO, LANC and printer
+interrupts, MIEN, FAST, VBR). Two of them found faults, fixed: TMR1C/TMR2C
+(a compare of 0 with COC must hold the counter at 0, `mvme167_tick.sv`)
+and FAST (the board, not this chip, had not made a BBRAM cycle 5 or 9
+clocks).
+
 ## Unverified (modelled, with no document saying it is right)
 
 * Clearing IEN clears an edge-sensitive INT, as ICLR does (the method's
   convention; the manual says only that ICLR clears it).
 * An edge is taken only while IEN is set.
 * The tick timer's period with COC is `compare` microseconds (as the
-  VMEchip2's, `mvme167_tick.sv`).
+  VMEchip2's, `mvme167_tick.sv`). A counter that already equals the
+  compare value with COC set is cleared on the next microsecond -- that
+  much is settled by 167Bug's own test (167-Diag PCC2 TMR1C/TMR2C: a
+  compare of 0 must hold the counter at 0), the timing of it is not.
 * The tick timers' counters are cleared by a power-up reset ("x" in the
   manual: not affected by reset).
 * A PIACK is a single-byte read of exactly `$23`, `$25` or `$27`; wider

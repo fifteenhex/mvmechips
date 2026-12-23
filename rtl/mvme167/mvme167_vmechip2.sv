@@ -227,7 +227,12 @@ module mvme167_vmechip2 #(
     logic        robn, dwb, lvfair, lvrwd; // $30 15, 13, 11, 10
     logic [1:0]  lvreql;           // $30 9..8
     logic [7:0]  dmac1;            // $30 7..0 (DEN reads 0)
-    logic [15:0] dmac2;            // $34 15..0
+    // $34: DMAC control 2 in 15..0 (12 unused); 31..16 are stored with no
+    // function -- the PG gives the register as 16 bits of 32, and 167Bug
+    // 2.3's own walking-bit test (167-Diag VME2 REGB) exempts only bit 12
+    // of this longword, so on the chip it was written against the upper
+    // half reads back what was written (UNVERIFIED: doc/vmechip2.md)
+    logic [31:0] dmac2;
     logic [31:0] dma_cnt [4];      // $38-$44
     logic [1:0]  irq1s;            // $48 30..29
     logic [7:0]  ivec;             // $48 23..16
@@ -643,7 +648,7 @@ module mvme167_vmechip2 #(
             ioctl[6:4] <= 3'd0; ioctl[2:0] <= 3'd0; romctl <= 8'd0;
             tblsc <= 2'd0; r_srams <= 2'd0; robn <= 1'b0; lvfair <= 1'b0; lvrwd <= 1'b0;
             lvreql <= 2'd0;
-            dmac1 <= 8'd0; dmac2 <= 16'd0;
+            dmac1 <= 8'd0; dmac2 <= 32'd0;
             irq1s <= 2'd0; ivec <= 8'h0f;
             arbto <= 1'b0; toff <= 3'd0; ton <= 3'd0; vgto <= 2'd0; vato <= 2'd0;
             lbto <= 2'd0; wdto_sel <= 4'd0;
@@ -668,7 +673,7 @@ module mvme167_vmechip2 #(
                 robn <= din[15]; lvfair <= din[11]; lvrwd <= din[10]; lvreql <= din[9:8];
                 dmac1 <= {din[7], 1'b0, din[5:0]};
             end
-            if (L(8'h34)) dmac2 <= {din[15:13], 1'b0, din[11:0]};
+            if (L(8'h34)) dmac2 <= {din[31:13], 1'b0, din[11:0]};
             for (int i = 0; i < 4; i++) if (L(8'(8'h38 + 4 * i))) dma_cnt[i] <= din;
             if (L(8'h48)) begin irq1s <= din[30:29]; ivec <= din[23:16]; end
             if (L(8'h4c)) begin
@@ -831,7 +836,7 @@ module mvme167_vmechip2 #(
             6'h0b: lr = {gcsr_grp, gcsr_brd, ms_en, ioctl, romctl};
             6'h0c: lr = {10'd0, waitrmw, r_rom0, tblsc, r_srams,
                          robn, dhb, dwb, 1'b0, lvfair, lvrwd, lvreql, dmac1};
-            6'h0d: lr = {16'd0, dmac2};
+            6'h0d: lr = dmac2;
             6'h0e, 6'h0f, 6'h10, 6'h11: lr = dma_cnt[2'(lw - 6'h0e)];
             6'h12: lr = {1'b0, irq1s, 1'b0, (irql != 3'd0), 3'd0, ivec,
                          4'd0, 1'b0, mlbe, mlpe, mlob,

@@ -121,4 +121,10 @@ s = s.replace("bdflo <= 1\x27b1; wdbfe <= 1\x27b0;", "bdflo <= 1\x27b0; wdbfe <=
 mutate "the requester asks at LVREQL from the start" $F '
 s = s.replace("        if (rst_ps) rq_lvl <= 2\x27d3;", "        if (rst_ps) rq_lvl <= 2\x27d0;")'
 
+# ---- 167-Diag's walking bit ----
+mutate "DMAC control 2 keeps only its documented half" $F '
+s = s.replace("dmac2 <= {din[31:13], 1\x27b0, din[11:0]};", "dmac2 <= {16\x27d0, din[15:13], 1\x27b0, din[11:0]};")'
+mutate "DMAC control 2 bit 12 stored" $F '
+s = s.replace("dmac2 <= {din[31:13], 1\x27b0, din[11:0]};", "dmac2 <= din;")'
+
 mut_done

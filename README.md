@@ -21,8 +21,8 @@ says which document settled each register.
 | -------- | -------------------------------------------------------------------------------------------------------- | ---- | ---------- | -------- | ---------------------- | ---- | ---------------- | ------ | ---------------------------------- |
 | PCC      | interrupts, tick timers, watchdog, SCSI DMA, printer, switches, control                                  | yes  | 199 checks | 64 of 64 | 3718 cells, 380 flops  | no   | gap: no document | yes    | [doc/pcc.md](doc/pcc.md)           |
 | VMEchip  | LCSR/GCSR, master, slave, handler, interrupter, system controller                                        | yes  | 230 checks | 76 of 76 | 2723 cells, 426 flops  | no   | gap: no document | yes    | [doc/vmechip.md](doc/vmechip.md)   |
-| VMEchip2 | MVME166/167/187: LCSR/GCSR, timers, watchdog, interrupter/handler, master, GCSR slave (DMA engine a gap) | yes  | 181 checks | 41 of 41 | 7358 cells, 1270 flops | no   | gap: no document | yes    | [doc/vmechip2.md](doc/vmechip2.md) |
-| PCCchip2 | MVME166/167/187: interrupts, CD2401 acknowledge and PIACK, tick timers, printer, GPIO                    | yes  | 154 checks | 30 of 30 | 2251 cells, 309 flops  | no   | gap: no document | yes    | [doc/pccchip2.md](doc/pccchip2.md) |
+| VMEchip2 | MVME166/167/187: LCSR/GCSR, timers, watchdog, interrupter/handler, master, GCSR slave (DMA engine a gap) | yes  | 209 checks | 43 of 43 | 7598 cells, 1286 flops | no   | gap: no document | yes    | [doc/vmechip2.md](doc/vmechip2.md) |
+| PCCchip2 | MVME166/167/187: interrupts, CD2401 acknowledge and PIACK, tick timers, printer, GPIO                    | yes  | 156 checks | 32 of 32 | 2418 cells, 309 flops  | no   | gap: no document | yes    | [doc/pccchip2.md](doc/pccchip2.md) |
 | MEMC040  | MVME166/167/187 parity DRAM controller: its registers (the DRAM a gap)                                   | yes  | 43 checks  | 12 of 12 | 157 cells, 32 flops    | no   | gap: no document | yes    | [doc/memc040.md](doc/memc040.md)   |
 
 The figures are the last runs' (`make check`, `make mutants`, `make

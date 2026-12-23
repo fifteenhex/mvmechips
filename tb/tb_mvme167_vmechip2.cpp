@@ -639,6 +639,38 @@ int main(int argc, char **argv) {
     ckv("SYSRESET clears master address 1", rd32(0x14), 0);
     ckv("... not the tick compare (OP)", rd32(0x50), 0x1234);
 
+    // 167Bug 2.3's own register test, 167-Diag VME2 REGB: one bit at a time
+    // into every LCSR longword, read back with the bits its table at
+    // $FF866AFC exempts. The firmware was written against the chip, so
+    // this is the chip's behaviour as its maker's diagnostics expect it.
+    printf("167-Diag VME2 REGB: walking bit (167Bug's exempt table)\n");
+    {
+        top->por = 1; top->sysrst = 1; top->lrst = 1; clk();
+        struct { unsigned off; uint32_t ex; } exl[] = {
+            {0x10, 0xf800f800}, {0x2c, 0x000f00ff}, {0x30, 0xfff370c0}, {0x34, 0x00001000},
+            {0x48, 0xff00ffff}, {0x4c, 0xfe0030ff}, {0x60, 0xfdf2fdfd}, {0x64, 0xffffffff},
+            {0x68, 0xffffffff}, {0x6c, 0x00000080}, {0x70, 0xffffffff}, {0x74, 0xffffffff},
+            {0x78, 0x88888888}, {0x7c, 0x88888888}, {0x80, 0x88888888}, {0x84, 0x88888888},
+            {0x88, 0x00f10fff}};
+        for (unsigned off = 0; off <= 0x88; off += 4) {
+            uint32_t ex = 0;
+            for (auto &e : exl) if (e.off == off) ex = e.ex;
+            if (ex == 0xffffffff || (off >= 0x50 && off <= 0x5c)) continue;   // counters run
+            uint32_t save = rd32(off), bad = 0;
+            for (int b = 0; b < 32; b++) {
+                if (ex & (1u << b)) continue;
+                wr32(off, 1u << b);
+                if ((rd32(off) & ~ex) != (1u << b)) bad |= 1u << b;
+            }
+            wr32(off, save);
+            char w[64]; snprintf(w, sizeof w, "LCSR $%02X: every bit it tests reads back", off);
+            ckv(w, bad, 0);
+        }
+        wr32(0x34, 0xffffffff);
+        ckv("$34: all ones read back but bit 12 (PG 2-47: unused)", rd32(0x34), 0xffffefff);
+        wr32(0x34, 0);
+    }
+
     printf("%s: %d checks, %d failed\n", fails ? "FAIL" : "PASS", checks, fails);
     delete top;
     return fails ? 1 : 0;

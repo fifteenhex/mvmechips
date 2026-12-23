@@ -26,6 +26,14 @@
 // for one microsecond first (a period of compare + 1) is not said:
 // UNVERIFIED (doc/mvme167.md).
 //
+// A COUNTER THAT ALREADY EQUALS THE COMPARE REGISTER with COC set matches
+// too, and is cleared: "the counter is compared to this register. When they
+// are equal ... If the clear-on-compare mode is enabled, the counter is also
+// cleared" (p. 2-57). Software can put it there -- a compare of 0 at a
+// cleared counter -- and 167Bug 2.3's own test (167-Diag PCC2 TMR1C/TMR2C,
+// `$FF8486B0`) requires such a counter to read 0 for 32768 reads. Without
+// COC the counter passes on, as it would after any match.
+//
 // `match` is combinational, true on the clock of the microsecond tick on
 // which the match happens, so the owner's interrupt flag sees it then.
 //
@@ -50,7 +58,7 @@ module mvme167_tick (
     output var logic        match
 );
     wire [31:0] nxt = count + 32'd1;
-    assign match = en && us && (nxt == compare);
+    assign match = en && us && (nxt == compare || (coc && count == compare));
 
     always_ff @(posedge clk) begin
         if (rst)

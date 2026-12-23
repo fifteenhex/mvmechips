@@ -170,6 +170,22 @@ int main(int argc, char **argv) {
         while ((rd8(0x17) >> 4) == o && n < 1000) n++;
         ckv("clear-on-compare period: 10 us = 250 BCLK (one read a clock)", n >= 248 && n <= 250, 1);
     }
+    {
+        // 167-Diag PCC2 TMR1C ($FF8486B0): compare 0 at a cleared counter
+        // with COC must stay 0 ("when they are equal ... the counter is also
+        // cleared"); then compare 2^k - 1 from a counter preset to compare &
+        // ~$FF must never read above the compare value
+        uint32_t keep = rd32(0x04);
+        wr8(0x17, 0x04); wr32(0x04, 0); wr32(0x08, 0); wr8(0x17, 0x07);
+        uint32_t worst = 0;
+        for (int i = 0; i < 100; i++) { uint32_t c = rd32(0x08); if (c > worst) worst = c; usec(1); }
+        ckv("COC with compare 0: the counter stays 0 (167-Diag TMR1C)", worst, 0);
+        wr8(0x17, 0x04); wr32(0x04, 0x1ff); wr32(0x08, 0x100); wr8(0x17, 0x07);
+        worst = 0;
+        for (int i = 0; i < 300; i++) { uint32_t c = rd32(0x08); if (c > worst) worst = c; usec(1); }
+        ckv("COC with compare $1FF from $100: never above it, and it wraps", worst <= 0x1ff && rd32(0x08) < 0x100, 1);
+        wr8(0x17, 0x04); wr32(0x04, keep);
+    }
     wr8(0x17, 0x00);
     {
         uint32_t c = rd32(0x08);

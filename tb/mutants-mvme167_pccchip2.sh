@@ -25,7 +25,11 @@ mut_init
 
 # ---- the tick timers (shared with the VMEchip2) ----
 mutate "match a microsecond late (period compare + 1)" $T '
-s = s.replace("assign match = en && us && (nxt == compare);", "assign match = en && us && (count == compare);")'
+s = s.replace("assign match = en && us && (nxt == compare || (coc && count == compare));", "assign match = en && us && (count == compare);")'
+mutate "a counter already at the compare value passes it (167-Diag TMR1C)" $T '
+s = s.replace("(nxt == compare || (coc && count == compare))", "(nxt == compare)")'
+mutate "a counter at the compare value matches without COC" $T '
+s = s.replace("(nxt == compare || (coc && count == compare))", "(nxt == compare || count == compare)")'
 mutate "clear-on-compare ignored" $T '
 s = s.replace("count <= (match && coc) ? 32\x27d0 : nxt;", "count <= nxt;")'
 mutate "overflow counter not cleared by COVF" $T '

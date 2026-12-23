@@ -7,8 +7,8 @@ what is next.
 
 | Chip     | Registers                    | Testbench  | Mutants  | Where it runs                                 |
 | -------- | ---------------------------- | ---------- | -------- | --------------------------------------------- |
-| VMEchip2 | LCSR $00-$8C, GCSR $100-$11C | 181 checks | 41 of 41 | smol68k's MVME167 (167Bug 2.3), the rtlbridge |
-| PCCchip2 | $00-$3F                      | 154 checks | 30 of 30 | smol68k's MVME167, the rtlbridge              |
+| VMEchip2 | LCSR $00-$8C, GCSR $100-$11C | 209 checks | 43 of 43 | smol68k's MVME167 (167Bug 2.3), the rtlbridge |
+| PCCchip2 | $00-$3F                      | 156 checks | 32 of 32 | smol68k's MVME167, the rtlbridge              |
 | MEMC040  | $00-$1C                      | 43 checks  | 12 of 12 | smol68k's MVME167, the rtlbridge              |
 
 Next for them: the VMEchip2's DMA controller and its VMEbus-to-local

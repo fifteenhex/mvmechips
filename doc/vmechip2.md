@@ -11,7 +11,7 @@ which is a different chip. The RTL calls it `mvme167_vmechip2`.
 
 `rtl/mvme167/mvme167_vmechip2.sv` (with `mvme167_tick.sv`, the 32-bit tick
 timer it shares with the PCCchip2), testbench `tb/tb_mvme167_vmechip2.cpp`
-(181 checks), mutation suite `tb/mutants-mvme167_vmechip2.sh` (41 of 41),
+(209 checks), mutation suite `tb/mutants-mvme167_vmechip2.sh` (43 of 43),
 C model `rtlbridge/mvmechips_vmechip2.h`.
 
 **The source is the MVME166/MVME167/MVME187 Single Board Computers
@@ -81,7 +81,11 @@ SYSRESET, L local reset. The core takes the three as `por`, `sysrst` and
   microsecond.
 * **The tick timers** (PG 2-12, 2-57..2-61): `mvme167_tick.sv`. A match
   raises an edge interrupt and counts the overflow counter; COC clears the
-  counter on the match.
+  counter on the match. A counter that already equals the compare value
+  with COC set matches too and is cleared ("when they are equal ... the
+  counter is also cleared", PG 2-57): 167Bug's own test (167-Diag PCC2
+  TMR1C) holds a compare of 0 at a cleared counter and wants 0 back for
+  32768 reads.
 * **The watchdog** (PG 2-12, 2-55, 2-59): WDEN, WDCC restarts it, WDTO on
   expiry, WDCS clears that; WDRSE resets the board (WDS/L: SYSRESET or the
   local reset), WDBFE drives BRDFAIL.
@@ -139,7 +143,26 @@ SYSRESET, L local reset. The core takes the three as `por`, `sysrst` and
 * Fairness (LVFAIR, DFAIR) and release-on-request: with no other master
   they cannot be told from release-when-done.
 
+## 167Bug's own diagnostics
+
+In smol68k's MVME167, `167-Diag> VME2`: REGA passes; REGB, the walking
+bit, found the `$34` fault above and is reproduced in the testbench with
+167Bug's own exempt table (the in-machine run of it takes over ten seconds
+of machine time and was stopped); TMRA and TMRB pass. TMRC to TMRI time out
+waiting for a tick timer compare, and that is the board, not this chip:
+each counts its wait in poll-loop iterations run uncached from the EPROM,
+whose 11-clock cycles (ASPD 0) the MVME167 build does not model -- its
+loop measured 1.04 us an iteration where TMRC's count needs 1.11 us and
+TMRD's 2.2 us. smol68k `docs/mvme167.md` has the measurement.
+
 ## Unverified (modelled, with no document saying it is right)
+
+* **Bits 31..16 of `$34` store and read back** with no function. The PG
+  gives DMAC control 2 as bits 15..0 of the longword and says nothing of
+  the rest; 167Bug 2.3's walking-bit test (167-Diag VME2 REGB, its exempt
+  table at `$FF866AFC`) exempts only bit 12 of `$34`, so on the chip it was
+  written against they hold what was written. The testbench walks every
+  LCSR longword with that table (the check "LCSR $34").
 
 * The GCSR's high half of each longword reads 0.
 * Unused LCSR bits read 0.
