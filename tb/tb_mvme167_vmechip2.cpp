@@ -572,6 +572,19 @@ int main(int argc, char **argv) {
     usec(1000);
     ckv("... still after 1 ms (at least 200 ms, p. 2-14)", top->sysreset_out, 1);
 
+    printf("the requester's level (p. 2-45)\n");
+    power_up();
+    wr32(0x30, 0x00000100 | 0x00002000);      // LVREQL 1, DWB
+    ckv("'always requests the VMEbus at level 3 the first time following a SYSRESET'", top->br_out, 8);
+    clks(6);
+    wr32(0x30, 0x00000100);
+    clks(3);
+    wr32(0x30, 0x00000100 | 0x00002000);
+    ckv("after that at LVREQL (1)", top->br_out, 2);
+    clks(6);
+    wr32(0x30, 0x00000000);
+    clks(3);
+
     printf("the ABORT switch (pp. 2-15, 2-78)\n");
     power_up();
     wr32(0x6c, 1u << 30); wr32(0x78, 0x07000000); wr32(0x88, 0x60800000);

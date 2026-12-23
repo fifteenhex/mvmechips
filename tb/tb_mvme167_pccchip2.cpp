@@ -157,6 +157,19 @@ int main(int argc, char **argv) {
         ckv("clear-on-compare: the counter stays below 10", c < 10, 1);
     }
     ckv("... and the overflow counter counts each match (2 in 25 us)", rd8(0x17) >> 4, 2);
+    {
+        // "compare register value = T (us)" (p. 3-16): matches come every
+        // `compare` microseconds -- measured between two overflow counts,
+        // so the prescaler's phase does not matter (unverified: whether the
+        // counter shows the compare value for a microsecond first)
+        unsigned o = rd8(0x17) >> 4;
+        int n = 0;
+        while ((rd8(0x17) >> 4) == o && n < 1000) n++;
+        o = rd8(0x17) >> 4;
+        n = 0;
+        while ((rd8(0x17) >> 4) == o && n < 1000) n++;
+        ckv("clear-on-compare period: 10 us = 250 BCLK (one read a clock)", n >= 248 && n <= 250, 1);
+    }
     wr8(0x17, 0x00);
     {
         uint32_t c = rd32(0x08);
@@ -195,6 +208,8 @@ int main(int argc, char **argv) {
     wr8(0x02, 0x02);                       // C040 clear, MIEN set
     ckv("C040 clear: EIPL not driven (p. 3-14)", top->ipl, 0);
     ckv("C040 clear: INT pin above the mask? level 5 not > 7", top->int_out, 0);
+    wr8(0x3f, 0x05);
+    ckv("mask 5: level 5 is not above it, no INT (p. 3-44: 'must be exceeded')", top->int_out, 0);
     wr8(0x3f, 0x04);
     ckv("mask 4: level 5 asserts INT (p. 3-8)", top->int_out, 1);
     ckv("IPL register: the combined level (p. 3-43)", rd8(0x3e), 5);
