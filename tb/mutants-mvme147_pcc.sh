@@ -173,6 +173,9 @@ s = s.replace("mwrite = !dir;", "mwrite = dir;")'
 mutate "DMA interrupt level sensitive" $F '
 s = s.replace("if (dma_act && !dma_prev) dma_ist <= 1\x27b1;", "if (dma_act) dma_ist <= 1\x27b1;")'
 
+mutate "DMA /DACK in the clock the CPU is at the WD33C93 (counted twice)" $D '
+s = s.replace("assign sc_dack = xfer && sc_drq && !sc_cs &&\n", "assign sc_dack = xfer && sc_drq &&\n")'
+
 # ---- synchroniser ----
 mutate "sync samples every clock, not on the tick" common/mvc_sync.sv '
 s = s.replace("if (rst || tick)\n            held <= m2;", "held <= m2;")'

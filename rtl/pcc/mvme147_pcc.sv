@@ -380,7 +380,7 @@ module mvme147_pcc #(
         .ta(dma_ta), .da(dma_da), .bc(dma_bc), .dh(dma_dh),
         .ctl(dma_ctl), .stat(dma_stat), .done(dma_done),
         .mreq, .maddr, .msize, .mwrite, .mfc, .mwdata, .mack, .merr, .mport, .mrdata,
-        .sc_drq, .sc_dack, .sc_dir, .sc_wdata, .sc_rdata);
+        .sc_drq, .sc_cs(cs_scsi), .sc_dack, .sc_dir, .sc_wdata, .sc_rdata);
 
     // ---- printer strobe (D3 p. 4-9): in auto mode a data write is
     // followed after 2 (8) us by a strobe of 2 (8) us; manual mode is

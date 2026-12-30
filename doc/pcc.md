@@ -116,6 +116,13 @@ Behaviour beyond the bit tables, with where it is stated:
 * **RESET switch**: disabled by RsDis = %101 only (D3 4-15).
 * **DMA** (D3 4-10..4-12, 5-7..5-9): see `rtl/pcc/mvme147_pcc_dma.sv`'s
   header. Increments of 1..4 mean a transfer never crosses a longword.
+  The CPU and the DMA share the WD33C93's bus, so a CPU access to it
+  (`cs_scsi`) holds /DACK off for that clock (`sc_cs`): the chip ignores
+  a /DACK that coincides with its /CS and keeps DRQ, and the DMA counted
+  that byte again in the next clock -- one byte too many in the holding
+  register and the transfer over one byte early. 147-Bug's IOT;T reads
+  the chip's status while a transfer runs (unverified that a board does
+  not do the same; the manual does not say).
 * **Linux** (`arch/m68k/mvme147/`, `drivers/scsi/mvme147.c`, VME track
   `intern-vme-current-20261126`) writes exactly the sequences these
   bits describe: the clock reloads with ClrOvf|EnaCnt|Enable and acks

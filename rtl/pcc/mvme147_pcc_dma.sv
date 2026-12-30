@@ -79,6 +79,7 @@ module mvme147_pcc_dma (
 
     // WD33C93
     input  var logic        sc_drq,
+    input  var logic        sc_cs,      // the CPU is at the WD33C93 this clock
     output var logic        sc_dack,
     output var logic        sc_dir,     // 1 = to SCSI
     output var logic [7:0]  sc_wdata,
@@ -120,7 +121,14 @@ module mvme147_pcc_dma (
 
     // to SCSI: a byte while the holding register has one; from SCSI: a
     // byte while the count wants more and no flush is due
-    assign sc_dack = xfer && sc_drq && (dir ? nh != 3'd0 : cnt != 24'd0 && !flush);
+    // The CPU and the DMA share the chip's bus, so a CPU access (the WD33C93's
+    // /CS) holds the DMA off: a /DACK in the same clock is ignored by the
+    // chip, which keeps DRQ, and would be counted here and again in the next
+    // clock -- a byte too many in the holding register and the transfer over
+    // one byte early (147-Bug's IOT;T polls the chip's status through its
+    // transfers).
+    assign sc_dack = xfer && sc_drq && !sc_cs &&
+                     (dir ? nh != 3'd0 : cnt != 24'd0 && !flush);
     wire [1:0] rp_lane = ~rp;
     wire [1:0] in_lane = ~off_end[1:0];
     assign sc_wdata = hold[{rp_lane, 3'b000} +: 8];

@@ -660,6 +660,34 @@ int main(int argc, char **argv) {
         scsi_in.clear();
     }
 
+    printf("DMA, from SCSI, with the CPU at the WD33C93 (147-Bug polls it)\n");
+    {
+        wr8(DMACS, 0x00);
+        for (int i = 0; i < 12; i++) scsi_in.push_back(0x40 + i);
+        memset(mem, 0xee, sizeof mem);
+        wr32(DADR, 0x1000);
+        wr32(BCNT, 0x0500000c);
+        wr8(DMACS, 0x01);
+        int clash = 0;
+        for (int i = 0; i < 300; i++) {
+            if (i % 3 != 2) {                   // the CPU reads the chip
+                top->cs_scsi = 1; top->we = 0; top->be = 4;
+                board();
+                clash += top->sc_dack;
+            }
+            clk();
+        }
+        ckv("no /DACK in a clock the CPU is at the chip", clash, 0);
+        ckv("every byte was taken once", (unsigned)scsi_in.size(), 0);
+        ckv("DONE, enabled", rd8(DMACS), 0x81);
+        ckv("count reaches 0", rd32(BCNT) & 0xffffff, 0);
+        bool ok = true;
+        for (int i = 0; i < 12; i++) ok &= mem[0x1000 + i] == 0x40 + i;
+        ck("the twelve bytes are in memory in order", ok);
+        wr8(DMACS, 0x00);
+        scsi_in.clear();
+    }
+
     printf("DMA, to SCSI (MS/SM* = 1)\n");
     {
         for (int i = 0; i < 16; i++) mem[0x2000 + i] = 0xa0 + i;
