@@ -9,7 +9,8 @@ what is next.
 | -------- | ---------------------------- | ---------- | -------- | --------------------------------------------- |
 | VMEchip2 | LCSR $00-$8C, GCSR $100-$11C | 209 checks | 43 of 43 | smol68k's MVME167 (167Bug 2.3), the rtlbridge |
 | PCCchip2 | $00-$3F                      | 156 checks | 32 of 32 | smol68k's MVME167, the rtlbridge              |
-| MEMC040  | $00-$1C                      | 43 checks  | 12 of 12 | smol68k's MVME167, the rtlbridge              |
+| MEMC040  | $00-$1C, parity decision     | 83 checks  | 26 of 26 | smol68k's MVME167, the rtlbridge (registers)  |
+| parmem   | wrong-parity bytes (WWP)     | 63 checks  | 20 of 20 | smol68k's MVME167                             |
 
 Next for them: the VMEchip2's DMA controller and its VMEbus-to-local
 slave decoders (both registers only today); the PCCchip2's CD2401 DMA

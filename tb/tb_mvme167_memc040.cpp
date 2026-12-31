@@ -140,6 +140,83 @@ int main(int argc, char **argv) {
     top->por = 1; clk();
     ckv("POR* sets BCK to $10", rd(0x1c), 0x10);
 
+    printf("parity checking: PAREN and PARINT (p. 4-9, the table)\n");
+    // PAREN PARINT   MPU           alternate
+    //   0     0      none          none
+    //   0     1      interrupt     none
+    //   1     0      checked TEA   checked TEA
+    //   1     1      interrupt     checked TEA
+    struct Row { unsigned ctl; int mpu_tea, mpu_irq, alt_tea; const char *w; };
+    static const Row rows[] = {
+        {0x00, 0, 0, 0, "PAREN 0 PARINT 0: none"},
+        {0x04, 0, 1, 0, "PAREN 0 PARINT 1: the MPU is interrupted, an alternate master is not checked"},
+        {0x02, 1, 0, 1, "PAREN 1 PARINT 0: both end in TEA"},
+        {0x06, 0, 1, 1, "PAREN 1 PARINT 1: the MPU is interrupted, an alternate master gets TEA"},
+    };
+    for (const Row &r : rows) {
+        wr(0x00, 0x0f);                       // software reset: modes off, pulse cleared
+        wr(0x18, r.ctl);
+        top->chk_rd = 1; top->chk_bad = 1; top->chk_alt = 0; top->eval();
+        printf("  %s\n", r.w);
+        ckv("    MPU read of a bad byte: TEA", top->par_tea, r.mpu_tea);
+        top->chk_alt = 1; top->eval();
+        ckv("    alternate master reads a bad byte: TEA", top->par_tea, r.alt_tea);
+        top->chk_alt = 0; top->eval();
+        clk();
+        top->chk_rd = 0; top->chk_bad = 0; top->eval();
+        ckv("    PE* raised by the MPU read", top->par_irq, r.mpu_irq);
+        for (int i = 0; i < 8; i++) clk();
+        ckv("    PE* is a pulse", top->par_irq, 0);
+        // nothing for a good byte, or for no read at all
+        top->chk_rd = 1; top->chk_bad = 0; top->eval();
+        ckv("    a good byte: no TEA", top->par_tea, 0);
+        clk(); clk();
+        ckv("    a good byte: no PE*", top->par_irq, 0);
+        top->chk_rd = 0; top->chk_bad = 1; top->eval();
+        ckv("    a bad byte with no read cycle: no TEA", top->par_tea, 0);
+        clk(); clk();
+        ckv("    ... no PE*", top->par_irq, 0);
+        top->chk_bad = 0; top->eval();
+    }
+    printf("an alternate master never raises PE*\n");
+    wr(0x00, 0x0f); wr(0x18, 0x06);
+    top->chk_rd = 1; top->chk_bad = 1; top->chk_alt = 1; top->eval(); clk();
+    top->chk_rd = 0; top->chk_bad = 0; top->chk_alt = 0; top->eval();
+    ckv("PAREN 1 PARINT 1, alternate read: no PE*", top->par_irq, 0);
+
+    printf("PE* lasts PE_HOLD (4) clocks\n");
+    wr(0x00, 0x0f); wr(0x18, 0x04);
+    top->chk_rd = 1; top->chk_bad = 1; top->eval(); clk();
+    top->chk_rd = 0; top->chk_bad = 0; top->eval();
+    int hi = 0;
+    while (top->par_irq && hi < 20) { hi++; clk(); }
+    ckv("... clocks after the one that raised it", hi, 4);
+
+    printf("EXTPEN low disables all of it (p. 4-7)\n");
+    top->extpen_in = 0; top->eval();
+    wr(0x00, 0x0f); wr(0x18, 0x06);
+    top->chk_rd = 1; top->chk_bad = 1; top->chk_alt = 0; top->eval();
+    ckv("MPU: no TEA", top->par_tea, 0);
+    top->chk_alt = 1; top->eval();
+    ckv("alternate: no TEA", top->par_tea, 0);
+    clk();
+    top->chk_rd = 0; top->chk_bad = 0; top->chk_alt = 0; top->eval();
+    ckv("no PE*", top->par_irq, 0);
+    top->extpen_in = 1; top->eval();
+
+    printf("the software reset and RESET* end a PE* pulse\n");
+    wr(0x00, 0x0f); wr(0x18, 0x04);
+    top->chk_rd = 1; top->chk_bad = 1; top->eval(); clk();
+    top->chk_rd = 0; top->chk_bad = 0; top->eval();
+    ckv("PE* up", top->par_irq, 1);
+    wr(0x00, 0x0f);
+    ckv("software reset: PE* down", top->par_irq, 0);
+    wr(0x18, 0x04);
+    top->chk_rd = 1; top->chk_bad = 1; top->eval(); clk();
+    top->chk_rd = 0; top->chk_bad = 0; top->eval();
+    top->rst = 1; clk();
+    ckv("RESET*: PE* down", top->par_irq, 0);
+
     printf("%s: %d checks, %d failed\n", fails ? "FAIL" : "PASS", checks, fails);
     delete top;
     return fails ? 1 : 0;

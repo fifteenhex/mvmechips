@@ -66,7 +66,7 @@ Disk is short on this VM: builds are deleted after use, mutants build in
 
 * **Module names carry the board** (`mvme147_pcc`, `mvme147_pcc_dma`,
   `mvme147_vmechip`; `mvme167_vmechip2`, `mvme167_pccchip2`,
-  `mvme167_memc040`, `mvme167_tick` for the MVME166/167/187's), so a
+  `mvme167_memc040`, `mvme167_parmem`, `mvme167_tick` for the MVME166/167/187's), so a
   build can hold these beside retrochips, macchips and amigachips. The
   shared helper is `mvc_sync`.
 * **The MVME166/167/187 chips count BCLK**: their prescalers make the

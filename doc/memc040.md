@@ -8,8 +8,11 @@ parity, write wrong parity, snoop wait, DMCTL) and the bus clock. The
 RTL calls it `mvme167_memc040`.
 
 `rtl/mvme167/mvme167_memc040.sv`, testbench `tb/tb_mvme167_memc040.cpp`
-(43 checks), mutation suite `tb/mutants-mvme167_memc040.sh` (12 of 12), C
-model `rtlbridge/mvmechips_memc040.h`.
+(83 checks), mutation suite `tb/mutants-mvme167_memc040.sh` (26 of 26), C
+model `rtlbridge/mvmechips_memc040.h` (the registers; the parity decision is
+RTL only). Its parity storage, `rtl/mvme167/mvme167_parmem.sv`
+(`tb/tb_mvme167_parmem.cpp`, 63 checks, `tb/mutants-mvme167_parmem.sh`, 20
+of 20), is below.
 
 Source: the MVME187PG/D3 Programmer's Reference Guide (May 1994),
 chapter 4 and Table 1-9 ("PG"). The ECC mezzanine's MCECC (chapter 5) is
@@ -45,12 +48,49 @@ The board takes RAMEN, BAD31-22 ("For larger memory sizes, the lower
 significant bits are ignored", PG 4-8) and the size, and decides where the
 DRAM answers.
 
+## Parity
+
+The chip has no error registers: a parity error is reported by TEA* on
+the bus cycle (the VMEchip2 logs it in its MPU status, bit MLPE, "status
+lines %10", PG 1-61) or by the PE* interrupt to the VMEchip2 (its external
+interrupt, source 27, PG 2-66). PAREN and PARINT choose, EXTPEN enables
+(PG 4-9):
+
+| PAREN | PARINT | the MPU            | an alternate master |
+| ----- | ------ | ------------------ | ------------------- |
+| 0     | 0      | none               | none                |
+| 0     | 1      | interrupt (PE*)    | none                |
+| 1     | 0      | checked (TEA*)     | checked (TEA*)      |
+| 1     | 1      | interrupt (PE*)    | checked (TEA*)      |
+
+The core takes the board's report of a read (`chk_rd`: a read of this
+controller's DRAM; `chk_alt`: by an alternate master; `chk_bad`: a byte it
+reads holds wrong parity) and says `par_tea` (end the cycle with TEA*,
+combinational) or `par_irq` (PE*, a pulse of `PE_HOLD` clocks, 4: no
+document gives the width, and the VMEchip2's input is edge sensitive).
+
+WWP "should present wrong parity to the DRAM, to test the parity
+generation/checking circuits" (p. 4-9). **`mvme167_parmem`** is the
+mezzanine's parity bits as the board needs them: not a bit per byte (the
+DRAM is host memory) but the exceptions. Four longwords that hold a byte of
+wrong parity are kept, each as its address and a mask of the bytes; a
+write clears the bytes it covers and, with WWP, marks them; a read looks at
+the bytes it reads. A fifth longword is not kept (`lost`: a gap; 167-Diag's
+RAM PED poisons one longword at a time and MEMC1 RAMCNTRL one byte). The
+port is one longword at a time, as the memory is, so an access across a
+longword is two. 230 LUTs and 125 flops by `synth_xilinx`. The board makes
+all the DRAM a hole while WWP is set or a byte is bad, so it sees every
+access (smol68k `docs/mvme167.md`, "Parity").
+
 ## Gaps
 
-* **The DRAM itself, its refresh and its parity**: the memory is the
-  board's (host memory, in smol68k's MVME167), so PAREN, PARINT and WWP
-  store and are exported and nothing checks or corrupts parity; no TEA
-  and no parity interrupt are ever raised.
+* **The DRAM itself and its refresh**: the memory is the board's (host
+  memory, in smol68k's MVME167). Its parity is `mvme167_parmem`'s, above,
+  and covers what 167-Diag does; a fifth longword with a bad
+  byte is not kept, and an alternate master's (DMA) reads and writes do not
+  go through it at all in smol68k's board.
+* A checked cycle takes one more clock than an unchecked one (p. 4-9): not
+  modelled.
 * The FASTREAD timing difference and SWAIT's wait for MI* are timing,
   which the board's memory does not model.
 
@@ -61,3 +101,8 @@ DRAM answers.
 * Register 4 reads $00 when WPB* reads 0 (it is "only defined" otherwise).
 * The revision is 0 (the manual's reset column; a real board's part may
   report another level).
+* Which bytes of a longword a checked read looks at: the ones the cycle
+  reads here (a byte read of a good byte beside a bad one is clean). The
+  manual does not say whether the real chip checks the lanes the SIZ lines
+  select or all four.
+* The width of the PE* pulse (above).
