@@ -11,8 +11,8 @@ RTL calls it `mvme167_memc040`.
 (83 checks), mutation suite `tb/mutants-mvme167_memc040.sh` (26 of 26), C
 model `rtlbridge/mvmechips_memc040.h` (the registers; the parity decision is
 RTL only). Its parity storage, `rtl/mvme167/mvme167_parmem.sv`
-(`tb/tb_mvme167_parmem.cpp`, 63 checks, `tb/mutants-mvme167_parmem.sh`, 20
-of 20), is below.
+(`tb/tb_mvme167_parmem.cpp`, 76 checks, `tb/mutants-mvme167_parmem.sh`, 25
+of 25), is below.
 
 Source: the MVME187PG/D3 Programmer's Reference Guide (May 1994),
 chapter 4 and Table 1-9 ("PG"). The ECC mezzanine's MCECC (chapter 5) is
@@ -75,10 +75,15 @@ mezzanine's parity bits as the board needs them: not a bit per byte (the
 DRAM is host memory) but the exceptions. Four longwords that hold a byte of
 wrong parity are kept, each as its address and a mask of the bytes; a
 write clears the bytes it covers and, with WWP, marks them; a read looks at
-the bytes it reads. A fifth longword is not kept (`lost`: a gap; 167-Diag's
-RAM PED poisons one longword at a time and MEMC1 RAMCNTRL one byte). The
-port is one longword at a time, as the memory is, so an access across a
-longword is two. 230 LUTs and 125 flops by `synth_xilinx`. The board makes
+the bytes it reads. A fifth longword takes the place of the OLDEST one
+(`lost` says a bad byte was forgotten: a gap). That is what 167-Diag's RAM PED
+needs: it poisons a longword (an unaligned one, so two slots), rewrites ONE
+byte of it and goes on to an address 4097 bytes further, leaving up to three
+bytes bad behind it as the real DRAM would and never reading them again;
+the first version dropped the NEW longword when the table was full, and PED
+stopped detecting errors at its fourth address. MEMC1 RAMCNTRL poisons one
+byte. The port is one longword at a time, as the memory is, so an access
+across a longword is two. 248 LUTs and 127 flops by `synth_xilinx`. The board makes
 all the DRAM a hole while WWP is set or a byte is bad, so it sees every
 access (smol68k `docs/mvme167.md`, "Parity").
 
@@ -86,9 +91,9 @@ access (smol68k `docs/mvme167.md`, "Parity").
 
 * **The DRAM itself and its refresh**: the memory is the board's (host
   memory, in smol68k's MVME167). Its parity is `mvme167_parmem`'s, above,
-  and covers what 167-Diag does; a fifth longword with a bad
-  byte is not kept, and an alternate master's (DMA) reads and writes do not
-  go through it at all in smol68k's board.
+  and covers what 167-Diag does; bad bytes older than the last four
+  longwords are forgotten, and an alternate master's (DMA) reads and writes
+  do not go through it at all in smol68k's board.
 * A checked cycle takes one more clock than an unchecked one (p. 4-9): not
   modelled.
 * The FASTREAD timing difference and SWAIT's wait for MI* are timing,

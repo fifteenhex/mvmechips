@@ -24,7 +24,7 @@ says which document settled each register.
 | VMEchip2 | MVME166/167/187: LCSR/GCSR, timers, watchdog, interrupter/handler, master, GCSR slave (DMA engine a gap) | yes  | 209 checks | 43 of 43 | 7598 cells, 1286 flops | no   | gap: no document | yes    | [doc/vmechip2.md](doc/vmechip2.md) |
 | PCCchip2 | MVME166/167/187: interrupts, CD2401 acknowledge and PIACK, tick timers, printer, GPIO                    | yes  | 156 checks | 32 of 32 | 2418 cells, 309 flops  | no   | gap: no document | yes    | [doc/pccchip2.md](doc/pccchip2.md) |
 | MEMC040  | MVME166/167/187 parity DRAM controller: its registers, its parity decision (the DRAM a gap)              | yes  | 83 checks  | 26 of 26 | 174 cells, 35 flops    | no   | gap: no document | yes    | [doc/memc040.md](doc/memc040.md)   |
-| parmem   | MVME166/167/187 DRAM parity bits: the bytes written with WWP, four longwords                            | yes  | 63 checks  | 20 of 20 | 676 cells, 125 flops   | no   | n/a              | no     | [doc/memc040.md](doc/memc040.md)   |
+| parmem   | MVME166/167/187 DRAM parity bits: the bytes written with WWP, four longwords                            | yes  | 76 checks  | 25 of 25 | 683 cells, 127 flops   | no   | n/a              | no     | [doc/memc040.md](doc/memc040.md)   |
 
 The figures are the last runs' (`make check`, `make mutants`, `make
 area`); `doc/roadmap.md` says what is next.

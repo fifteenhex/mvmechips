@@ -165,7 +165,7 @@ int main(int argc, char **argv) {
     ckv("$0000010 is not its alias", rd(0x0000010, 1), 0);
     wr(0x8000010, 1, 0);
 
-    printf("bytes of one longword share a slot; four slots, the fifth longword is lost\n");
+    printf("bytes of one longword share a slot; four slots; the fifth longword takes the oldest one's\n");
     wr(0x4000, 1, 1); wr(0x4001, 1, 1); wr(0x4003, 1, 1);
     wr(0x4010, 4, 1);
     wr(0x4020, 2, 1);
@@ -179,22 +179,42 @@ int main(int argc, char **argv) {
     ckv("the fourth byte of the first longword needs no new slot", rd(0x4000, 4), 0xf);
     ckv("lost still clear", top->lost, 0);
     wr(0x5000, 1, 1);
-    ckv("a fifth longword: lost", top->lost, 1);
-    ckv("the fifth is not kept", rd(0x5000, 1), 0);
-    wr(0x4000, 4, 0);
-    ckv("clearing a longword frees its slot", rd(0x4000, 4), 0);
-    wr(0x5000, 1, 1);
-    ckv("a freed slot takes the fifth", rd(0x5000, 1), 1);
-    ckv("lost stays", top->lost, 1);
-    wr(0x4020, 1, 0);
-    ckv("a byte clear leaves the other byte of the slot", rd(0x4020, 4), 0x2);
-    ckv("any", top->any, 1);
+    ckv("a fifth longword: a byte forgotten", top->lost, 1);
+    ckv("the fifth is kept", rd(0x5000, 1), 1);
+    ckv("the oldest (the first longword) is the one forgotten", rd(0x4000, 4), 0);
+    ckv("the second is kept", rd(0x4010, 4), 0xf);
+    ckv("the third is kept", rd(0x4020, 4), 0x3);
+    ckv("the fourth is kept", rd(0x4030, 4), 0x1);
+    wr(0x5010, 1, 1);
+    ckv("a sixth takes the next oldest's place: the second is forgotten", rd(0x4010, 4), 0);
+    ckv("...and the sixth is kept", rd(0x5010, 1), 1);
+    ckv("the third is still kept", rd(0x4020, 4), 0x3);
+    wr(0x5000, 1, 0);
+    ckv("clearing a longword frees its slot", rd(0x5000, 4), 0);
+    wr(0x5020, 1, 1);
+    ckv("a free slot is taken before anyone is forgotten: the seventh is kept", rd(0x5020, 1), 1);
+    ckv("...and the third is still kept", rd(0x4020, 4), 0x3);
+    ckv("...and the fourth", rd(0x4030, 4), 0x1);
+    ckv("lost stays set through writes that forget nothing", top->lost, 1);
+    wr(0x5030, 1, 1);
+    ckv("an eighth finds none free: the third goes (after the second)", rd(0x4020, 4), 0);
+    ckv("...the eighth is kept", rd(0x5030, 1), 1);
+    ckv("...and the fourth is still kept", rd(0x4030, 4), 0x1);
+    wr(0x4030, 1, 0); wr(0x5010, 1, 0); wr(0x5020, 1, 0); wr(0x5030, 1, 0);
+    ckv("all cleared", top->any, 0);
 
+    wr(0x4010, 1, 1); wr(0x5000, 1, 1);
     printf("reset\n");
     top->rst = 1; clk();
     ckv("every byte good", rd(0x4010, 4) | rd(0x5000, 1) | rd(0x4020, 4) | rd(0x4030, 1), 0);
     ckv("any", top->any, 0);
     ckv("lost clear", top->lost, 0);
+
+    printf("reset puts the eviction order back at the first slot\n");
+    wr(0x6000, 1, 1); wr(0x6010, 1, 1); wr(0x6020, 1, 1); wr(0x6030, 1, 1);
+    wr(0x6040, 1, 1);
+    ckv("the first is forgotten by the fifth", rd(0x6000, 1), 0);
+    ckv("the second is kept", rd(0x6010, 1), 1);
 
     printf("%s: %d checks, %d failed\n", fails ? "FAIL" : "PASS", checks, fails);
     delete top;

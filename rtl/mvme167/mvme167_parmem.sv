@@ -16,8 +16,14 @@
 // bad byte are kept, each as its address and a four-bit mask of the bytes
 // that are wrong; a write clears the bytes it covers (the slot is free when
 // its mask is empty) and, with WWP, marks them. A longword that finds no
-// free slot is not kept (a gap: `lost` says it happened, and stays set until
-// reset).
+// free slot takes the OLDEST one's (slots are taken in order, so the next to
+// go is the one after the last that went): the bytes that had been bad there
+// are forgotten (a gap: `lost` says it happened, and stays set until reset).
+// 167-Diag's RAM PED rewrites one byte of each longword it poisoned and
+// goes on to the next address (an odd step, so the next poisoned long
+// crosses a longword), leaving up to three bytes bad behind it for ever, as
+// the real DRAM would; it never looks at them again, and what it needs is
+// that the longwords of the CURRENT address are kept.
 //
 // THE PORT IS ONE LONGWORD AT A TIME, as the memory is: `be[j]` selects the
 // byte at offset j of longword `lw`. An access that crosses a longword is
@@ -50,7 +56,7 @@ module mvme167_parmem #(
     input  var logic          wwp,
 
     output var logic          any,       // some byte holds wrong parity
-    output var logic          lost       // a bad byte was dropped for want of a slot
+    output var logic          lost       // a bad byte was forgotten for want of a slot
 );
     logic [NSLOT-1:0] v;
     logic [AW-1:2]    la [NSLOT];
@@ -79,21 +85,25 @@ module mvme167_parmem #(
             if (!v[e] && !have_free) begin pick[e] = 1'b1; have_free = 1'b1; end
     end
     wire put = wwp && (be != 4'd0) && !(|hit);       // a longword to be kept
+    // none free: the oldest one's place
+    logic [$clog2(NSLOT)-1:0] vp;
+    wire  [NSLOT-1:0] dest = have_free ? pick : (NSLOT'(1) << vp);
 
     always_ff @(posedge clk) begin
         if (rst) begin
             v <= '0;
             lost <= 1'b0;
+            vp <= '0;
         end else if (wr) begin
             for (int e = 0; e < NSLOT; e++) begin
                 if (hit[e]) begin
                     mk[e] <= (mk[e] & ~be) | (wwp ? be : 4'd0);
                     if (((mk[e] & ~be) | (wwp ? be : 4'd0)) == 4'd0) v[e] <= 1'b0;
-                end else if (put && pick[e]) begin
+                end else if (put && dest[e]) begin
                     v[e] <= 1'b1; la[e] <= lw; mk[e] <= be;
                 end
             end
-            if (put && !have_free) lost <= 1'b1;
+            if (put && !have_free) begin lost <= 1'b1; vp <= vp + 1'b1; end
         end
     end
 endmodule
